@@ -20,12 +20,17 @@ public class GameManager : MonoBehaviour
     public int Score { get; private set; }
 
     Rigidbody2D playerRb;
+    SpriteRenderer playerSprite;
     UIHud ui;
 
     void Start()
     {
         playerRb = player.GetComponent<Rigidbody2D>();
         playerRb.simulated = false;
+
+        playerSprite = player.GetComponent<SpriteRenderer>();
+        if (playerSprite != null) playerSprite.enabled = false;   // 开始页不该看到方块
+
         Time.timeScale = 1f;
         ui = FindObjectOfType<UIHud>();
     }
@@ -54,6 +59,7 @@ public class GameManager : MonoBehaviour
 
         Current = State.Playing;
         playerRb.simulated = true;
+        if (playerSprite != null) playerSprite.enabled = true;
         playerRb.velocity = Vector2.up * 5.5f;
         ui?.ShowHud();
     }
