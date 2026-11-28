@@ -25,4 +25,11 @@ public class PlayerController : MonoBehaviour
         if (rb.velocity.y < -maxFallSpeed)
             rb.velocity = new Vector2(0f, -maxFallSpeed);
     }
+
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (gm == null || !gm.IsPlaying) return;
+        if (other.GetComponentInParent<PipePair>() != null)
+            gm.Die();
+    }
 }

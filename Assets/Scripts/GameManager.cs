@@ -11,7 +11,7 @@ public class GameManager : MonoBehaviour
 
     public State Current { get; private set; } = State.Ready;
     public bool IsPlaying => Current == State.Playing;
-    public float Score { get; private set; }
+    public int Score { get; private set; }
 
     Rigidbody2D playerRb;
 
@@ -34,8 +34,6 @@ public class GameManager : MonoBehaviour
         }
         else if (Current == State.Playing)
         {
-            Score += Time.deltaTime;
-
             if (player.position.y > topBound || player.position.y < bottomBound)
                 Die();
         }
@@ -46,8 +44,9 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    void Die()
+    public void Die()
     {
+        if (Current != State.Playing) return;
         Current = State.Dead;
         playerRb.simulated = false;
     }
@@ -57,7 +56,7 @@ public class GameManager : MonoBehaviour
         var style = new GUIStyle(GUI.skin.label) { fontSize = 34 };
         style.normal.textColor = Color.white;
 
-        GUI.Label(new Rect(20, 15, 400, 50), $"分数 {Score:F1}", style);
+        GUI.Label(new Rect(20, 15, 400, 50), $"分数 {Score}", style);
 
         if (Current == State.Ready)
             GUI.Label(new Rect(Screen.width / 2f - 120, Screen.height / 2f, 400, 50),
@@ -65,6 +64,11 @@ public class GameManager : MonoBehaviour
 
         if (Current == State.Dead)
             GUI.Label(new Rect(Screen.width / 2f - 160, Screen.height / 2f, 500, 50),
-                      $"撞了！得分 {Score:F1}　点击 / R 重开", style);
+                      $"撞了！得分 {Score}　点击 / R 重开", style);
+    }
+
+    public void AddScore(int value)
+    {
+        if (IsPlaying) Score += value;
     }
 }
