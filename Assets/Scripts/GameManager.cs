@@ -8,10 +8,14 @@ public class GameManager : MonoBehaviour
     [SerializeField] Transform player;
     [SerializeField] float topBound = 5f;
     [SerializeField] float bottomBound = -5f;
+    [SerializeField] float restartLock = 0.4f;   // 死亡后锁定这么久才接受重开，防误触
+
+    float deadAt;
 
     public State Current { get; private set; } = State.Ready;
     public bool IsPlaying => Current == State.Playing;
     public int Score { get; private set; }
+    public ParticleSystem deathFx;
 
     Rigidbody2D playerRb;
 
@@ -29,8 +33,9 @@ public class GameManager : MonoBehaviour
         if (Current == State.Ready && pressed)
         {
             Current = State.Playing;
+            AudioManager.I?.Click();
             playerRb.simulated = true;
-            playerRb.velocity = Vector2.up * 3f;
+            playerRb.velocity = Vector2.up * 5.5f;
         }
         else if (Current == State.Playing)
         {
@@ -38,7 +43,8 @@ public class GameManager : MonoBehaviour
                 Die();
         }
         else if (Current == State.Dead &&
-                 (pressed || Input.GetKeyDown(KeyCode.R)))
+                 Time.unscaledTime - deadAt > restartLock &&
+                 Input.GetKeyDown(KeyCode.R))
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
@@ -48,7 +54,16 @@ public class GameManager : MonoBehaviour
     {
         if (Current != State.Playing) return;
         Current = State.Dead;
-        playerRb.simulated = false;
+        deadAt = Time.unscaledTime;
+
+        AudioManager.I?.Hit();
+        CameraShake.I?.Shake();
+
+        if (deathFx != null)
+        {
+            deathFx.transform.position = player.position;   // 炸在玩家身上，而不是屏幕中心
+            deathFx.Play();
+        }
     }
 
     void OnGUI()
@@ -64,7 +79,7 @@ public class GameManager : MonoBehaviour
 
         if (Current == State.Dead)
             GUI.Label(new Rect(Screen.width / 2f - 160, Screen.height / 2f, 500, 50),
-                      $"撞了！得分 {Score}　点击 / R 重开", style);
+                      $"撞了！得分 {Score}　按 R 重开", style);
     }
 
     public void AddScore(int value)

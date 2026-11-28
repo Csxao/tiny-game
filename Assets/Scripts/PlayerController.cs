@@ -20,7 +20,10 @@ public class PlayerController : MonoBehaviour
         if (gm == null || !gm.IsPlaying) return;
 
         if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space))
+        {
+            AudioManager.I?.Flap();
             rb.velocity = Vector2.up * jumpSpeed;
+        }
 
         if (rb.velocity.y < -maxFallSpeed)
             rb.velocity = new Vector2(0f, -maxFallSpeed);

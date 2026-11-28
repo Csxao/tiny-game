@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 public class PipePair : MonoBehaviour
 {
@@ -8,6 +9,10 @@ public class PipePair : MonoBehaviour
     const float Ceiling = 9f;
     const float Floor = -9f;
     const float Width = 1.2f;
+
+    SpriteRenderer topSr;
+    SpriteRenderer bottomSr;
+    Color topBase, bottomBase;
 
     ObjectPool owner;
     GameManager gm;
@@ -21,6 +26,11 @@ public class PipePair : MonoBehaviour
         gm = gameManager;
         player = playerTf;
         scored = false;
+
+        topSr = top.GetComponent<SpriteRenderer>();
+        bottomSr = bottom.GetComponent<SpriteRenderer>();
+        if (topSr != null) topBase = topSr.color;
+        if (bottomSr != null) bottomBase = bottomSr.color;
     }
 
     public void Setup(float gapCenterY, float gapSize, float moveSpeed)
@@ -51,9 +61,31 @@ public class PipePair : MonoBehaviour
         {
             scored = true;
             gm.AddScore(1);
+            AudioManager.I?.Score();
+            StartCoroutine(Flash());
         }
 
         if (transform.position.x < -14f && owner != null)
             owner.Release(gameObject);
+    }
+
+    IEnumerator Flash()
+    {
+        if (topSr == null || bottomSr == null) yield break;
+
+        topSr.color = new Color(1f, 0.72f, 0.2f);
+        bottomSr.color = new Color(1f, 0.72f, 0.2f);
+        yield return new WaitForSeconds(0.06f);
+
+        if (topSr != null) topSr.color = topBase;
+        if (bottomSr != null) bottomSr.color = bottomBase;
+    }
+
+    // 对象池回收瞬间如果 Flash 还没跑完，颜色会停在暖黄，下次复用就永远是黄的。
+    void OnDisable()
+    {
+        StopAllCoroutines();
+        if (topSr != null)    topSr.color = topBase;
+        if (bottomSr != null) bottomSr.color = bottomBase;
     }
 }
