@@ -1,0 +1,6 @@
+# 第三方资源不计入 GitHub 语言统计（文件照常提交，只是不参与语言占比）
+"Assets/TextMesh Pro/**" linguist-vendored
+"Assets/TextMesh Pro.meta" linguist-vendored
+
+# Unity 的 .meta 是自动生成的，不算手写代码
+*.meta linguist-generated
