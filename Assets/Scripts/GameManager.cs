@@ -5,49 +5,66 @@ public class GameManager : MonoBehaviour
 {
     public enum State { Ready, Playing, Dead }
 
+    public const string BestKey = "BestScore";
+
     [SerializeField] Transform player;
     [SerializeField] float topBound = 5f;
     [SerializeField] float bottomBound = -5f;
     [SerializeField] float restartLock = 0.4f;   // 死亡后锁定这么久才接受重开，防误触
+    public ParticleSystem deathFx;
 
     float deadAt;
 
     public State Current { get; private set; } = State.Ready;
     public bool IsPlaying => Current == State.Playing;
     public int Score { get; private set; }
-    public ParticleSystem deathFx;
 
     Rigidbody2D playerRb;
+    UIHud ui;
 
     void Start()
     {
         playerRb = player.GetComponent<Rigidbody2D>();
         playerRb.simulated = false;
         Time.timeScale = 1f;
+        ui = FindObjectOfType<UIHud>();
     }
 
     void Update()
     {
-        bool pressed = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
-
-        if (Current == State.Ready && pressed)
-        {
-            Current = State.Playing;
-            AudioManager.I?.Click();
-            playerRb.simulated = true;
-            playerRb.velocity = Vector2.up * 5.5f;
-        }
-        else if (Current == State.Playing)
+        if (Current == State.Playing)
         {
             if (player.position.y > topBound || player.position.y < bottomBound)
                 Die();
+
+            ui?.SetScore(Score);
         }
         else if (Current == State.Dead &&
                  Time.unscaledTime - deadAt > restartLock &&
                  Input.GetKeyDown(KeyCode.R))
         {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            Restart();
         }
+    }
+
+    /// <summary>由开始页按钮调用。</summary>
+    public void StartGame()
+    {
+        if (Current != State.Ready) return;
+
+        Current = State.Playing;
+        playerRb.simulated = true;
+        playerRb.velocity = Vector2.up * 5.5f;
+        ui?.ShowHud();
+    }
+
+    /// <summary>由结算页按钮或 R 键调用。</summary>
+    public void Restart()
+    {
+        if (Current != State.Dead) return;
+        if (Time.unscaledTime - deadAt < restartLock) return;
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void Die()
@@ -64,22 +81,16 @@ public class GameManager : MonoBehaviour
             deathFx.transform.position = player.position;   // 炸在玩家身上，而不是屏幕中心
             deathFx.Play();
         }
-    }
 
-    void OnGUI()
-    {
-        var style = new GUIStyle(GUI.skin.label) { fontSize = 34 };
-        style.normal.textColor = Color.white;
+        int best = PlayerPrefs.GetInt(BestKey, 0);
+        if (Score > best)
+        {
+            best = Score;
+            PlayerPrefs.SetInt(BestKey, best);
+            PlayerPrefs.Save();
+        }
 
-        GUI.Label(new Rect(20, 15, 400, 50), $"分数 {Score}", style);
-
-        if (Current == State.Ready)
-            GUI.Label(new Rect(Screen.width / 2f - 120, Screen.height / 2f, 400, 50),
-                      "点击 / 空格 起飞", style);
-
-        if (Current == State.Dead)
-            GUI.Label(new Rect(Screen.width / 2f - 160, Screen.height / 2f, 500, 50),
-                      $"撞了！得分 {Score}　按 R 重开", style);
+        ui?.ShowDead(Score, best);
     }
 
     public void AddScore(int value)
