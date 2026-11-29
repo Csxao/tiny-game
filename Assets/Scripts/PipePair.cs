@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections;
 
 public class PipePair : MonoBehaviour
 {
@@ -51,6 +50,11 @@ public class PipePair : MonoBehaviour
         transform.localPosition = new Vector3(12f, 0f, 0f);
     }
 
+    public void Recycle()
+    {
+        if (owner != null) owner.Release(gameObject);
+    }
+
     void Update()
     {
         if (gm == null || !gm.IsPlaying) return;
@@ -69,7 +73,7 @@ public class PipePair : MonoBehaviour
             owner.Release(gameObject);
     }
 
-    IEnumerator Flash()
+    System.Collections.IEnumerator Flash()
     {
         if (topSr == null || bottomSr == null) yield break;
 
@@ -81,7 +85,6 @@ public class PipePair : MonoBehaviour
         if (bottomSr != null) bottomSr.color = bottomBase;
     }
 
-    // 对象池回收瞬间如果 Flash 还没跑完，颜色会停在暖黄，下次复用就永远是黄的。
     void OnDisable()
     {
         StopAllCoroutines();

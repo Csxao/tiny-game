@@ -12,6 +12,7 @@ public static class SetupUI
 
     static readonly Color PanelColor = new Color(0.05f, 0.06f, 0.09f, 0.72f);
     static readonly Color ButtonColor = new Color(0.98f, 0.76f, 0.22f, 1f);
+    static readonly Color ReviveColor = new Color(0.36f, 0.78f, 1f, 1f);
     static readonly Color InkColor = new Color(0.06f, 0.07f, 0.10f, 1f);
 
     [MenuItem("Tools/搭建 UI（D4）")]
@@ -32,6 +33,7 @@ public static class SetupUI
         }
 
         EnsureEventSystem();
+        EnsureAdManager();
 
         var old = GameObject.Find("Canvas (UI)");
         if (old != null) Object.DestroyImmediate(old);
@@ -62,13 +64,15 @@ public static class SetupUI
 
         // ---------- 死亡结算页 ----------
         var dead = Panel(canvasGo.transform, "DeadPanel", PanelColor);
-        Label(dead.transform, "DeadTitle", "GAME OVER", 120, new Vector2(0, 230), new Vector2(1200, 160), FontStyles.Bold);
-        var deadScore = Label(dead.transform, "DeadScore", "SCORE 0", 64, new Vector2(0, 90), new Vector2(900, 90));
-        var deadBest = Label(dead.transform, "DeadBest", "BEST 0", 46, new Vector2(0, 10), new Vector2(900, 70),
+        Label(dead.transform, "DeadTitle", "GAME OVER", 120, new Vector2(0, 250), new Vector2(1200, 160), FontStyles.Bold);
+        var deadScore = Label(dead.transform, "DeadScore", "SCORE 0", 64, new Vector2(0, 110), new Vector2(900, 90));
+        var deadBest = Label(dead.transform, "DeadBest", "BEST 0", 46, new Vector2(0, 30), new Vector2(900, 70),
                              TextAlignmentOptions.Center, FontStyles.Normal, new Color(1f, 0.78f, 0.3f));
-        var restartBtn = Button(dead.transform, "RestartButton", "RETRY", new Vector2(0, -150), new Vector2(440, 130));
+        var reviveBtn = Button(dead.transform, "ReviveButton", "WATCH AD  +1 LIFE",
+                               new Vector2(0, -90), new Vector2(620, 120), ReviveColor);
+        var restartBtn = Button(dead.transform, "RestartButton", "RETRY", new Vector2(0, -240), new Vector2(440, 120));
 
-        hud.Bind(menu, hudPanel, dead, scoreText, deadScore, deadBest, menuBest, startBtn, restartBtn);
+        hud.Bind(menu, hudPanel, dead, scoreText, deadScore, deadBest, menuBest, startBtn, restartBtn, reviveBtn);
 
         menu.SetActive(true);
         hudPanel.SetActive(false);
@@ -78,7 +82,7 @@ public static class SetupUI
         EditorSceneManager.SaveOpenScenes();
         Selection.activeGameObject = canvasGo;
 
-        Debug.Log("UI 搭建完成，场景已保存。点 Play 试一下。");
+        Debug.Log("UI 搭建完成（含复活按钮），场景已保存。");
     }
 
     // ---------------- helpers ----------------
@@ -88,6 +92,14 @@ public static class SetupUI
         if (Object.FindObjectOfType<EventSystem>() != null) return;
         var go = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         go.transform.SetParent(null);
+    }
+
+    static void EnsureAdManager()
+    {
+        if (Object.FindObjectOfType<AdManager>() != null) return;
+        var go = new GameObject("AdManager");
+        go.AddComponent<AdManager>();
+        Debug.Log("已创建 AdManager 节点");
     }
 
     static GameObject Panel(Transform parent, string name, Color color)
@@ -136,7 +148,7 @@ public static class SetupUI
         return t;
     }
 
-    static Button Button(Transform parent, string name, string label, Vector2 pos, Vector2 size)
+    static Button Button(Transform parent, string name, string label, Vector2 pos, Vector2 size, Color? color = null)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         var rt = (RectTransform)go.transform;
@@ -147,12 +159,12 @@ public static class SetupUI
         rt.sizeDelta = size;
 
         var img = go.GetComponent<Image>();
-        img.color = ButtonColor;
+        img.color = color ?? ButtonColor;
 
         var btn = go.GetComponent<Button>();
         btn.targetGraphic = img;
 
-        Label(rt, "Label", label, 56, Vector2.zero, size, TextAlignmentOptions.Center, FontStyles.Bold, InkColor);
+        Label(rt, "Label", label, 52, Vector2.zero, size, TextAlignmentOptions.Center, FontStyles.Bold, InkColor);
         return btn;
     }
 }

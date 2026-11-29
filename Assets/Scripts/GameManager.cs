@@ -11,17 +11,21 @@ public class GameManager : MonoBehaviour
     [SerializeField] float topBound = 5f;
     [SerializeField] float bottomBound = -5f;
     [SerializeField] float restartLock = 0.4f;   // 死亡后锁定这么久才接受重开，防误触
+    [SerializeField] int maxRevives = 1;         // 一局最多看几次广告复活
     public ParticleSystem deathFx;
 
     float deadAt;
+    int revivesUsed;
 
     public State Current { get; private set; } = State.Ready;
     public bool IsPlaying => Current == State.Playing;
     public int Score { get; private set; }
+    public bool CanRevive => Current == State.Dead && revivesUsed < maxRevives;
 
     Rigidbody2D playerRb;
     SpriteRenderer playerSprite;
     UIHud ui;
+    PipeSpawner spawner;
 
     void Start()
     {
@@ -29,10 +33,11 @@ public class GameManager : MonoBehaviour
         playerRb.simulated = false;
 
         playerSprite = player.GetComponent<SpriteRenderer>();
-        if (playerSprite != null) playerSprite.enabled = false;   // 开始页不该看到方块
+        if (playerSprite != null) playerSprite.enabled = false;
 
         Time.timeScale = 1f;
         ui = FindObjectOfType<UIHud>();
+        spawner = FindObjectOfType<PipeSpawner>();
     }
 
     void Update()
@@ -52,7 +57,6 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    /// <summary>由开始页按钮调用。</summary>
     public void StartGame()
     {
         if (Current != State.Ready) return;
@@ -64,13 +68,32 @@ public class GameManager : MonoBehaviour
         ui?.ShowHud();
     }
 
-    /// <summary>由结算页按钮或 R 键调用。</summary>
     public void Restart()
     {
         if (Current != State.Dead) return;
         if (Time.unscaledTime - deadAt < restartLock) return;
 
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public void Revive()
+    {
+        if (!CanRevive) return;
+        revivesUsed++;
+
+        Current = State.Playing;
+        deadAt = 0f;
+
+        player.position = Vector3.zero;
+        playerRb.simulated = true;
+        playerRb.velocity = Vector2.up * 5.5f;
+        if (playerSprite != null) playerSprite.enabled = true;
+
+        if (spawner != null) spawner.ClearAll();
+
+        ui?.ShowHud();
+        ui?.SetScore(Score);
+        AudioManager.I?.Click();
     }
 
     public void Die()
@@ -84,7 +107,7 @@ public class GameManager : MonoBehaviour
 
         if (deathFx != null)
         {
-            deathFx.transform.position = player.position;   // 炸在玩家身上，而不是屏幕中心
+            deathFx.transform.position = player.position;
             deathFx.Play();
         }
 
@@ -96,7 +119,7 @@ public class GameManager : MonoBehaviour
             PlayerPrefs.Save();
         }
 
-        ui?.ShowDead(Score, best);
+        ui?.ShowDead(Score, best, CanRevive);
     }
 
     public void AddScore(int value)

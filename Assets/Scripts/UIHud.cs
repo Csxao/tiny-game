@@ -15,12 +15,13 @@ public class UIHud : MonoBehaviour
 
     [SerializeField] Button startButton;
     [SerializeField] Button restartButton;
+    [SerializeField] Button reviveButton;
 
     GameManager gm;
 
     public void Bind(GameObject menu, GameObject hud, GameObject dead,
                      TMP_Text score, TMP_Text deadScore, TMP_Text deadBest, TMP_Text menuBest,
-                     Button start, Button restart)
+                     Button start, Button restart, Button revive)
     {
         menuPanel = menu;
         hudPanel = hud;
@@ -31,6 +32,7 @@ public class UIHud : MonoBehaviour
         menuBestText = menuBest;
         startButton = start;
         restartButton = restart;
+        reviveButton = revive;
     }
 
     void Awake()
@@ -39,6 +41,7 @@ public class UIHud : MonoBehaviour
 
         if (startButton != null) startButton.onClick.AddListener(OnStartClicked);
         if (restartButton != null) restartButton.onClick.AddListener(OnRestartClicked);
+        if (reviveButton != null) reviveButton.onClick.AddListener(OnReviveClicked);
     }
 
     void Start()
@@ -59,6 +62,22 @@ public class UIHud : MonoBehaviour
         if (gm != null) gm.Restart();
     }
 
+    void OnReviveClicked()
+    {
+        if (gm == null || AdManager.I == null) return;
+
+        AudioManager.I?.Click();
+        if (reviveButton != null) reviveButton.interactable = false;
+
+        AdManager.I.ShowRewarded(
+            onReward: () => gm.Revive(),
+            onUnavailable: () =>
+            {
+                if (reviveButton != null) reviveButton.interactable = true;
+                Debug.LogWarning("激励视频还没准备好，稍后再点");
+            });
+    }
+
     // ---------- 对外接口 ----------
 
     public void ShowMenu()
@@ -74,11 +93,17 @@ public class UIHud : MonoBehaviour
         SetScore(0);
     }
 
-    public void ShowDead(int score, int best)
+    public void ShowDead(int score, int best, bool canRevive)
     {
         SetPanels(menu: false, hud: false, dead: true);
         if (deadScoreText != null) deadScoreText.text = $"SCORE {score}";
         if (deadBestText != null) deadBestText.text = score >= best ? "NEW BEST!" : $"BEST {best}";
+
+        if (reviveButton != null)
+        {
+            reviveButton.gameObject.SetActive(canRevive);
+            reviveButton.interactable = true;
+        }
     }
 
     public void SetScore(int score)

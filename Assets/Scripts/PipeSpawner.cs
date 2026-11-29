@@ -30,4 +30,12 @@ public class PipeSpawner : MonoBehaviour
             yield return new WaitForSeconds(config.CurrentInterval(gm.Score));
         }
     }
+
+    public void ClearAll()
+    {
+        StopAllCoroutines();
+        foreach (var p in FindObjectsOfType<PipePair>())
+            p.Recycle();
+        StartCoroutine(SpawnLoop());
+    }
 }
