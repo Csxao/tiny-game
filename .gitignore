@@ -10,3 +10,6 @@
 *.sln
 *.user
 .vs/
+
+# 构建产物（WebGL 由 Netlify 托管，不进仓库）
+[Ww]eb[Bb]uild/

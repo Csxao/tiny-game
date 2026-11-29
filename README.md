@@ -2,12 +2,18 @@
 
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-black?logo=unity&logoColor=white)
 ![C%23](https://img.shields.io/badge/C%23-9.0-239120?logo=csharp&logoColor=white)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android-lightgrey)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20WebGL-lightgrey)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 一个单键操作的 2D 休闲小游戏。点击让方块上升，穿过管道缝隙得分，撞到管道或上下边界即结束；看一次激励视频可以原地复活。
 
 用 Unity 2022.3 LTS 从零搭建，目标是把「状态机、对象池、数据驱动难度、UI 分层、本地存档、音效与操作反馈、广告变现、Android 打包」这一整套最小可用的工程结构跑通。
+
+## 在线试玩
+
+**<https://tiny-fly-csxao.netlify.app>**
+
+> WebGL 版首次加载约 5–10 秒（需下载 6.5MB 资源），之后再打开会走缓存。
 
 ## 演示
 
@@ -21,6 +27,7 @@
 | --- | --- | --- |
 | Windows 10 / 11 64 位 | `TinyFly-v0.2.0-win64.zip` | 解压后双击 `Tiny Fly.exe`，绿色包 |
 | Android 8.0+ | `TinyFly-v0.2.0.apk` | 直接安装，需允许「安装未知来源应用」 |
+| 浏览器（WebGL） | [在线试玩](https://tiny-fly-csxao.netlify.app) | 免安装，桌面与手机浏览器均可 |
 
 ## 玩法
 
@@ -49,6 +56,17 @@
 2. Project Settings → Player → Package Name、Minimum API Level 24、Target API Level 35
 3. File → Build Settings → Android → Build
 
+### 打 WebGL 包并部署
+
+1. Unity Hub → 该版本 → Add modules → 安装 **WebGL Build Support**
+2. Project Settings → Player → Publishing Settings：`Compression Format = Brotli`，勾选 `Decompression Fallback`
+3. File → Build Settings → WebGL → Switch Platform → Build 到 `WebBuild/`
+4. 本地验证：在 `WebBuild/` 下执行 `python -m http.server 8000`，打开 `http://localhost:8000`
+
+> 直接双击 `index.html` 会白屏，必须走 http 服务。
+
+5. 部署：`WebBuild/` 里的内容打包上传到 Netlify，站点即为在线版
+
 ## 技术实现
 
 - **状态机**：`GameManager` 管理 `Ready / Playing / Dead` 三态，所有游戏逻辑以状态为门禁，避免死亡后仍能加分、移动或重复触发死亡。
@@ -72,19 +90,26 @@ Assets/
 ├── GoogleMobileAds/ Google Mobile Ads 插件
 ├── Prefabs/        PipePair 预制体
 ├── Scenes/         SampleScene
+├── Shaders/        背景渐变着色器
 ├── TextMesh Pro/   TMP 官方资源
 └── Scripts/
-    ├── AdManager.cs         激励视频封装
-    ├── AudioManager.cs      音效单例
-    ├── CameraShake.cs       屏幕震动
-    ├── DifficultyConfig.cs  难度曲线
-    ├── GameManager.cs       状态机 / 计分 / 死亡 / 复活 / 存档
-    ├── ObjectPool.cs        对象池
-    ├── PipePair.cs          单组管道逻辑
-    ├── PipeSpawner.cs       管道生成循环
-    ├── PlayerController.cs  玩家输入与碰撞
-    └── UIHud.cs             界面显示与按钮转发
+    ├── AdManager.cs          激励视频封装
+    ├── AudioManager.cs       音效单例
+    ├── CameraShake.cs        屏幕震动
+    ├── DifficultyConfig.cs   难度曲线
+    ├── GameManager.cs        状态机 / 计分 / 死亡 / 复活 / 存档
+    ├── GradientBackground.cs 运行时生成渐变背景
+    ├── ObjectPool.cs         对象池
+    ├── PipePair.cs           单组管道逻辑
+    ├── PipeSpawner.cs        管道生成循环
+    ├── PlayerController.cs   玩家输入与碰撞
+    ├── PlayerTrail.cs        飞行拖尾
+    ├── RoundedSprite.cs      运行时生成圆角贴图
+    ├── UIHud.cs              界面显示与按钮转发
+    └── UIPunch.cs            分数弹跳 / 按钮按压
 
+tools/               Android 模块与 cmdline-tools 安装脚本
+WebBuild/            WebGL 构建产物
 ```
 
 ## 已完成功能
@@ -95,12 +120,15 @@ Assets/
 - **正式 UI**：开始页、实时计分 HUD、死亡结算页（含 NEW BEST 提示）
 - **本地存档**：记录最高分，关掉重开仍在
 - **广告变现**：AdMob 激励视频复活，每局限一次，复活后清场续飞
-- **多平台构建**：Windows 64 位 + Android APK，均已发布到 Releases
+- **多平台构建**：Windows 64 位 + Android APK + WebGL 在线版
+- **视觉与手感**：渐变背景（自定义 shader）、圆角描边玩家、飞行拖尾、圆头管道、分数弹跳与按钮按压
 
 ## 已知限制
 
 - AdMob 的广告需要设备能访问 Google 的广告服务器，中国大陆网络环境下通常加载失败并自动重试，属预期行为。
 - 仅适配横屏 16:9，未做异形屏和折叠屏适配。
+- WebGL 版首次加载需下载约 6.5MB 资源，弱网下会有 5–10 秒白屏等待；已开启 Data Caching，二次访问走缓存。
+- 网页版的「看广告复活」为模拟发奖（WebGL 不支持 AdMob SDK），真机 Android 版才走真实激励视频。
 
 ## Roadmap
 

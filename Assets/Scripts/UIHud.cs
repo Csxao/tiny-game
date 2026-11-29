@@ -18,6 +18,7 @@ public class UIHud : MonoBehaviour
     [SerializeField] Button reviveButton;
 
     GameManager gm;
+    int lastScore;
 
     public void Bind(GameObject menu, GameObject hud, GameObject dead,
                      TMP_Text score, TMP_Text deadScore, TMP_Text deadBest, TMP_Text menuBest,
@@ -53,12 +54,14 @@ public class UIHud : MonoBehaviour
     void OnStartClicked()
     {
         AudioManager.I?.Click();
+        UIPunch.Play(startButton != null ? startButton.transform : transform, 0.12f);
         if (gm != null) gm.StartGame();
     }
 
     void OnRestartClicked()
     {
         AudioManager.I?.Click();
+        UIPunch.Play(restartButton != null ? restartButton.transform : transform, 0.12f);
         if (gm != null) gm.Restart();
     }
 
@@ -90,6 +93,7 @@ public class UIHud : MonoBehaviour
     public void ShowHud()
     {
         SetPanels(menu: false, hud: true, dead: false);
+        lastScore = 0;
         SetScore(0);
     }
 
@@ -108,7 +112,12 @@ public class UIHud : MonoBehaviour
 
     public void SetScore(int score)
     {
-        if (scoreText != null) scoreText.text = score.ToString();
+        if (scoreText == null) return;
+
+        bool gained = score > lastScore;
+        scoreText.text = score.ToString();
+        if (gained) UIPunch.Play(scoreText.transform, 0.25f, 0.12f);
+        lastScore = score;
     }
 
     void SetPanels(bool menu, bool hud, bool dead)

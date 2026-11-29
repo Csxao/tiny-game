@@ -1,34 +1,32 @@
 using System;
 using UnityEngine;
-#if !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
 using GoogleMobileAds.Api;
 #endif
 
-/// <summary>
-/// 激励视频封装：只负责加载和展示，发什么奖励由调用方决定。
-/// 编辑器里不加载广告，点按钮直接模拟发奖，方便测流程。
-/// </summary>
 public class AdManager : MonoBehaviour
 {
     public static AdManager I { get; private set; }
 
-#if UNITY_EDITOR
-    const string RewardedUnitId = "";
-#elif UNITY_ANDROID
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+    const bool CanServeAds = true;
+#if UNITY_ANDROID
     const string RewardedUnitId = "ca-app-pub-3940256099942544/5224354917";
-#elif UNITY_IOS
-    const string RewardedUnitId = "ca-app-pub-3940256099942544/1712485313";
 #else
+    const string RewardedUnitId = "ca-app-pub-3940256099942544/1712485313";
+#endif
+#else
+    const bool CanServeAds = false;
     const string RewardedUnitId = "";
 #endif
 
     Action pendingReward;
     bool earned;
 
-    [Tooltip("导出的 APK 连不上 Google 时用来验证流程：勾上后 2 秒直接发奖。上线前必须关掉。")]
+    [Tooltip("没有广告环境时用来验证流程：勾上后 2 秒直接发奖。上线前必须关掉。")]
     [SerializeField] bool debugFakeAd = false;
 
-#if !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
     RewardedAd rewardedAd;
     bool initialized;
     bool loading;
@@ -43,8 +41,8 @@ public class AdManager : MonoBehaviour
 
     void Start()
     {
-#if !UNITY_EDITOR
-        if (string.IsNullOrEmpty(RewardedUnitId)) return;
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+        if (debugFakeAd || string.IsNullOrEmpty(RewardedUnitId)) return;
 
         MobileAds.Initialize(status =>
         {
@@ -58,11 +56,11 @@ public class AdManager : MonoBehaviour
     {
         get
         {
-#if UNITY_EDITOR
-            return true;
-#else
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             if (debugFakeAd) return true;
             return rewardedAd != null && rewardedAd.CanShowAd();
+#else
+            return true;
 #endif
         }
     }
@@ -71,17 +69,14 @@ public class AdManager : MonoBehaviour
     {
         if (onReward == null) return;
 
-        if (debugFakeAd)
+        if (!CanServeAds || debugFakeAd)
         {
-            Debug.Log("[AdManager] debugFakeAd 已开启，2 秒后直接发奖");
+            Debug.Log("[AdManager] 当前平台没有真实广告，2 秒后模拟发奖");
             StartCoroutine(FakeReward(onReward));
             return;
         }
 
-#if UNITY_EDITOR
-        Debug.Log("[AdManager] 编辑器模拟：直接发奖");
-        onReward.Invoke();
-#else
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
         if (!IsReady)
         {
             onUnavailable?.Invoke();
@@ -113,7 +108,7 @@ public class AdManager : MonoBehaviour
 
     public void LoadRewarded()
     {
-#if !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
         if (debugFakeAd) return;
         if (string.IsNullOrEmpty(RewardedUnitId) || loading || !initialized) return;
         loading = true;
@@ -148,7 +143,7 @@ public class AdManager : MonoBehaviour
 
     void HandleClosed()
     {
-#if !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
         if (rewardedAd != null)
         {
             rewardedAd.Destroy();
