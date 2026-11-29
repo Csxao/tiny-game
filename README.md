@@ -141,3 +141,6 @@ WebBuild/            WebGL 构建产物
 
 - 音效：[Kenney](https://kenney.nl)
 - 代码：[MIT](LICENSE)
+
+## 关于作者
+江汉大学数字媒体技术专业在读，方向为 Unity 客户端开发。
