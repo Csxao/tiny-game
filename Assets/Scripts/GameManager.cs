@@ -10,8 +10,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] Transform player;
     [SerializeField] float topBound = 5f;
     [SerializeField] float bottomBound = -5f;
-    [SerializeField] float restartLock = 0.4f;   // 死亡后锁定这么久才接受重开，防误触
-    [SerializeField] int maxRevives = 1;         // 一局最多看几次广告复活
+    [SerializeField] float restartLock = 0.4f;
+    [SerializeField] int maxRevives = 1;
     public ParticleSystem deathFx;
 
     float deadAt;
